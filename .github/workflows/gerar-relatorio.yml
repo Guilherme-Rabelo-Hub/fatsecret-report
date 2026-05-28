@@ -1,0 +1,44 @@
+name: Gerar Relatório Alimentar
+
+on:
+  workflow_dispatch:
+    inputs:
+      date_from:
+        description: 'Data inicial (AAAA-MM-DD)'
+        required: true
+        default: ''
+      date_to:
+        description: 'Data final (AAAA-MM-DD)'
+        required: true
+        default: ''
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Gerar relatório
+        run: node index.js --from "${{ inputs.date_from }}" --to "${{ inputs.date_to }}"
+        env:
+          FATSECRET_CONSUMER_KEY:    ${{ secrets.FATSECRET_CONSUMER_KEY }}
+          FATSECRET_CONSUMER_SECRET: ${{ secrets.FATSECRET_CONSUMER_SECRET }}
+          OAUTH_TOKEN:               ${{ secrets.OAUTH_TOKEN }}
+          OAUTH_TOKEN_SECRET:        ${{ secrets.OAUTH_TOKEN_SECRET }}
+          PATIENT_NAME:              ${{ secrets.PATIENT_NAME }}
+
+      - name: Publicar no GitHub Pages
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./dist
+          commit_message: "relatorio: ${{ inputs.date_from }} a ${{ inputs.date_to }}"

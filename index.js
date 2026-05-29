@@ -8,17 +8,20 @@ import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-function parseArgs() {
-  const args = process.argv.slice(2);
-  const get  = flag => { const i = args.indexOf(flag); return i !== -1 ? args[i + 1] : null; };
-  const from = get('--from');
-  const to   = get('--to') ?? from;
+function toISO(date) {
+  return date.toISOString().slice(0, 10);
+}
 
-  if (!from) {
-    console.error('Uso: node index.js --from AAAA-MM-DD [--to AAAA-MM-DD]');
-    console.error('Exemplo: node index.js --from 2026-05-01 --to 2026-05-28');
-    process.exit(1);
-  }
+function parseArgs() {
+  const args  = process.argv.slice(2);
+  const get   = flag => { const i = args.indexOf(flag); return i !== -1 ? args[i + 1] : null; };
+  const today = new Date();
+  const minus15 = new Date(today);
+  minus15.setDate(today.getDate() - 15);
+
+  const from = get('--from') || toISO(minus15);
+  const to   = get('--to')   || toISO(today);
+
   if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) {
     console.error('Formato de data inválido. Use AAAA-MM-DD');
     process.exit(1);

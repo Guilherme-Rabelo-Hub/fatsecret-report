@@ -2,10 +2,10 @@ import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
 const MEAL_ICONS = {
-  breakfast: '☀️',
-  lunch:     '🍽️',
-  dinner:    '🌙',
-  other:     '🫙',
+  breakfast: '',
+  lunch:     '',
+  dinner:    '',
+  other:     '',
 };
 
 const CSS = `
@@ -61,7 +61,7 @@ details[open] > summary .chevron { transform: rotate(90deg); }
 .meal-name { font-size: 13px; font-weight: 700; color: var(--text); letter-spacing: -.1px; }
 .meal-nums { display: grid; grid-template-columns: repeat(6, 1fr); }
 .meal-num { text-align: right; padding: 0 4px; }
-.meal-num .v { font-size: 12px; font-weight: 500; color: var(--text); }
+.meal-num .v { font-size: 12px; font-weight: 500; color: var(--text-2); }
 .meal-num .u { font-size: 10px; color: var(--text-3); display: block; margin-top: 1px; }
 .meal-items { padding: 0 20px 12px; }
 table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
@@ -82,15 +82,14 @@ tbody tr:last-child td { border-bottom: none; }
   background: var(--bg); border-top: 1px solid var(--border);
 }
 .total-label { font-size: 11px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .5px; }
-.summary-section { margin-top: 32px; }
-.section-title { font-size: 15px; font-weight: 600; margin-bottom: 12px; letter-spacing: -.2px; }
-.summary-card {
-  background: var(--surface); border-radius: var(--radius);
-  box-shadow: var(--shadow); overflow: hidden;
+.col-headers {
+  display: grid; grid-template-columns: 16px 22px 130px 1fr;
+  align-items: center; gap: 8px; padding: 6px 20px 4px;
+  border-bottom: 1px solid var(--border);
 }
-.summary-card table { font-size: 12px; }
-.summary-card thead tr { background: var(--bg); }
-.summary-card tfoot tr td { font-weight: 700; background: var(--bg); border-top: 2px solid var(--border); }
+.col-label { font-size: 10px; font-weight: 500; color: var(--text-2); text-transform: uppercase; letter-spacing: .3px; display: block; text-align: right; }
+.print-btn { margin-left: auto; background: var(--text); color: #fff; border-color: var(--text); }
+.print-btn:hover { background: #3a3a3c; border-color: #3a3a3c; color: #fff; }
 @media print {
   body { background: #fff; }
   .controls { display: none; }
@@ -118,12 +117,12 @@ function mealRow(meal) {
       <span class="meal-icon">${MEAL_ICONS[meal.key] ?? '🍴'}</span>
       <span class="meal-name">${meal.label}</span>
       <div class="meal-nums">
-        <div class="meal-num"><span class="v">${s.cal}</span><span class="u">kcal</span></div>
-        <div class="meal-num"><span class="v">${s.carb}</span><span class="u">Carb</span></div>
-        <div class="meal-num"><span class="v">${s.fiber}</span><span class="u">Fibra</span></div>
-        <div class="meal-num"><span class="v">${s.prot}</span><span class="u">Prot.</span></div>
-        <div class="meal-num"><span class="v">${s.fat}</span><span class="u">Gord.</span></div>
-        <div class="meal-num"><span class="v">${s.sodium}</span><span class="u">Sódio</span></div>
+        <div class="meal-num"><span class="v">${s.cal}</span></div>
+        <div class="meal-num"><span class="v">${s.carb}</span></div>
+        <div class="meal-num"><span class="v">${s.fiber}</span></div>
+        <div class="meal-num"><span class="v">${s.prot}</span></div>
+        <div class="meal-num"><span class="v">${s.fat}</span></div>
+        <div class="meal-num"><span class="v">${s.sodium}</span></div>
       </div>
     </summary>
     <div class="meal-items">
@@ -160,59 +159,34 @@ function dayCard(day) {
       <span class="day-name">${dayName}</span>
       <span class="day-date">${dayDate}</span>
     </div>
+    <div class="col-headers">
+      <span></span><span></span><span></span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="col-label">Calorias</span></div>
+        <div class="meal-num"><span class="col-label">Carboidratos</span></div>
+        <div class="meal-num"><span class="col-label">Fibras</span></div>
+        <div class="meal-num"><span class="col-label">Proteínas</span></div>
+        <div class="meal-num"><span class="col-label">Gorduras</span></div>
+        <div class="meal-num"><span class="col-label">Sódio</span></div>
+      </div>
+    </div>
     ${day.meals.map(mealRow).join('')}
     <div class="day-total">
       <span></span><span></span>
       <span class="total-label">Total</span>
       <div class="meal-nums">
-        <div class="meal-num"><span class="v">${t.cal}</span><span class="u">kcal</span></div>
-        <div class="meal-num"><span class="v">${t.carb}</span><span class="u">Carb</span></div>
-        <div class="meal-num"><span class="v">${t.fiber}</span><span class="u">Fibra</span></div>
-        <div class="meal-num"><span class="v">${t.prot}</span><span class="u">Prot.</span></div>
-        <div class="meal-num"><span class="v">${t.fat}</span><span class="u">Gord.</span></div>
-        <div class="meal-num"><span class="v">${t.sodium}</span><span class="u">Sódio</span></div>
+        <div class="meal-num"><span class="v">${t.cal}</span></div>
+        <div class="meal-num"><span class="v">${t.carb}</span></div>
+        <div class="meal-num"><span class="v">${t.fiber}</span></div>
+        <div class="meal-num"><span class="v">${t.prot}</span></div>
+        <div class="meal-num"><span class="v">${t.fat}</span></div>
+        <div class="meal-num"><span class="v">${t.sodium}</span></div>
       </div>
     </div>
   </div>`;
 }
 
-function summarySection(days, avg) {
-  const filled = days.filter(d => !d.isEmpty);
-  const rows = filled.map(d => {
-    const t     = d.total;
-    const parts = d.dateLabel.split(', ');
-    const label = parts[1] ?? d.dateLabel;
-    return `<tr>
-      <td class="col-food">${label}</td>
-      <td>${t.cal}</td><td>${t.carb}</td><td>${t.fiber}</td>
-      <td>${t.prot}</td><td>${t.fat}</td><td>${t.sodium}</td>
-    </tr>`;
-  }).join('');
-
-  const avgRow = avg ? `<tr>
-    <td class="col-food">Média diária</td>
-    <td>${avg.cal}</td><td>${avg.carb}</td><td>${avg.fiber}</td>
-    <td>${avg.prot}</td><td>${avg.fat}</td><td>${avg.sodium}</td>
-  </tr>` : '';
-
-  return `
-  <div class="summary-section">
-    <div class="section-title">Resumo do período</div>
-    <div class="summary-card">
-      <table>
-        <thead><tr>
-          <th class="col-food">Data</th>
-          <th>kcal</th><th>Carb</th><th>Fibra</th>
-          <th>Prot.</th><th>Gord.</th><th>Sódio</th>
-        </tr></thead>
-        <tbody>${rows}</tbody>
-        <tfoot>${avgRow}</tfoot>
-      </table>
-    </div>
-  </div>`;
-}
-
-export function renderHTML({ days, avg }, fromISO, toISO, patientName) {
+export function renderHTML({ days }, fromISO, toISO, patientName) {
   const today   = format(new Date(), "dd/MM/yyyy", { locale: ptBR });
   const fromFmt = fromISO.split('-').reverse().join('/');
   const toFmt   = toISO.split('-').reverse().join('/');
@@ -234,9 +208,9 @@ export function renderHTML({ days, avg }, fromISO, toISO, patientName) {
   <div class="controls">
     <button class="ctrl-btn" onclick="document.querySelectorAll('details.meal').forEach(d=>d.open=true)">Expandir tudo</button>
     <button class="ctrl-btn" onclick="document.querySelectorAll('details.meal').forEach(d=>d.open=false)">Retrair tudo</button>
+    <button class="ctrl-btn print-btn" onclick="window.print()">Salvar como PDF</button>
   </div>
   ${days.map(dayCard).join('\n')}
-  ${summarySection(days, avg)}
 </div>
 </body>
 </html>`;

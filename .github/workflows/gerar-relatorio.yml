@@ -4,12 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       date_from:
-        description: 'Data inicial (AAAA-MM-DD)'
-        required: true
+        description: 'Data inicial (AAAA-MM-DD) — padrão: 15 dias atrás'
+        required: false
         default: ''
       date_to:
-        description: 'Data final (AAAA-MM-DD)'
-        required: true
+        description: 'Data final (AAAA-MM-DD) — padrão: hoje'
+        required: false
         default: ''
 
 jobs:

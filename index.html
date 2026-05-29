@@ -1,0 +1,2406 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Relatório Alimentar — Guilherme Rabelo</title>
+  <style>
+:root {
+  --bg:      #f5f5f7;
+  --surface: #ffffff;
+  --border:  #e5e5ea;
+  --text:    #1d1d1f;
+  --text-2:  #6e6e73;
+  --text-3:  #aeaeb2;
+  --radius:  12px;
+  --shadow:  0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.04);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  font-size: 13px; color: var(--text); background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+.page { max-width: 780px; margin: 0 auto; padding: 32px 20px 80px; }
+.report-header { margin-bottom: 24px; }
+.report-header h1 { font-size: 22px; font-weight: 600; letter-spacing: -.3px; }
+.report-header .meta { font-size: 12px; color: var(--text-2); margin-top: 4px; }
+.controls { display: flex; gap: 8px; margin-bottom: 16px; }
+.ctrl-btn {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; padding: 5px 12px; font-size: 11px;
+  font-weight: 500; font-family: inherit; color: var(--text-2); cursor: pointer;
+}
+.ctrl-btn:hover { color: var(--text); border-color: #bbb; }
+.day-card {
+  background: var(--surface); border-radius: var(--radius);
+  box-shadow: var(--shadow); margin-bottom: 16px; overflow: hidden;
+}
+.day-header {
+  padding: 12px 20px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: baseline; gap: 8px;
+}
+.day-name { font-size: 13px; font-weight: 600; text-transform: capitalize; }
+.day-date { font-size: 12px; color: var(--text-2); }
+details.meal { border-bottom: 1px solid var(--border); }
+details.meal:last-of-type { border-bottom: none; }
+summary.meal-row {
+  display: grid; grid-template-columns: 16px 22px 130px 1fr;
+  align-items: center; gap: 8px; padding: 10px 20px;
+  cursor: pointer; list-style: none; user-select: none;
+}
+summary.meal-row::-webkit-details-marker { display: none; }
+summary.meal-row:hover { background: var(--bg); }
+.chevron { font-size: 9px; color: var(--text-3); transition: transform .15s; justify-self: center; }
+details[open] > summary .chevron { transform: rotate(90deg); }
+.meal-icon { font-size: 14px; }
+.meal-name { font-size: 13px; font-weight: 700; color: var(--text); letter-spacing: -.1px; }
+.meal-nums { display: grid; grid-template-columns: repeat(6, 1fr); }
+.meal-num { text-align: right; padding: 0 4px; }
+.meal-num .v { font-size: 12px; font-weight: 500; color: var(--text-2); }
+.meal-num .u { font-size: 10px; color: var(--text-3); display: block; margin-top: 1px; }
+.meal-items { padding: 0 20px 12px; }
+table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+thead tr { border-bottom: 1px solid var(--border); }
+th {
+  font-size: 10px; font-weight: 500; color: var(--text-3);
+  text-align: right; padding: 6px 6px 4px;
+  letter-spacing: .3px; text-transform: uppercase;
+}
+th.col-food { text-align: left; }
+td { text-align: right; padding: 5px 6px; border-bottom: 1px solid var(--bg); }
+td.col-food { text-align: left; }
+.serving { color: var(--text-3); font-size: 10px; }
+tbody tr:last-child td { border-bottom: none; }
+.day-total {
+  display: grid; grid-template-columns: 16px 22px 130px 1fr;
+  align-items: center; gap: 8px; padding: 10px 20px;
+  background: var(--bg); border-top: 1px solid var(--border);
+}
+.total-label { font-size: 11px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .5px; }
+.col-headers {
+  display: grid; grid-template-columns: 16px 22px 130px 1fr;
+  align-items: center; gap: 8px; padding: 6px 20px 4px;
+  border-bottom: 1px solid var(--border);
+}
+.col-label { font-size: 10px; font-weight: 500; color: var(--text-2); text-transform: uppercase; letter-spacing: .3px; display: block; text-align: right; }
+.print-btn { margin-left: auto; background: var(--text); color: #fff; border-color: var(--text); }
+.print-btn:hover { background: #3a3a3c; border-color: #3a3a3c; color: #fff; }
+@media print {
+  body { background: #fff; }
+  .controls { display: none; }
+  .day-card { box-shadow: none; border: 1px solid #eee; page-break-inside: avoid; }
+  details.meal { display: block; }
+  .meal-items { display: block !important; }
+  summary { pointer-events: none; }
+  .chevron { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="report-header">
+    <h1>Relatório Alimentar</h1>
+    <p class="meta">Guilherme Rabelo &nbsp;·&nbsp; 14/05/2026 a 29/05/2026 &nbsp;·&nbsp; Gerado em 29/05/2026</p>
+  </div>
+  <div class="controls">
+    <button class="ctrl-btn" onclick="document.querySelectorAll('details.meal').forEach(d=>d.open=true)">Expandir tudo</button>
+    <button class="ctrl-btn" onclick="document.querySelectorAll('details.meal').forEach(d=>d.open=false)">Retrair tudo</button>
+    <button class="ctrl-btn print-btn" onclick="window.print()">Salvar como PDF</button>
+  </div>
+  
+  <div class="day-card">
+    <div class="day-header">
+      <span class="day-name">Quinta-feira</span>
+      <span class="day-date">14/05/2026</span>
+    </div>
+    <div class="col-headers">
+      <span></span><span></span><span></span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="col-label">Calorias</span></div>
+        <div class="meal-num"><span class="col-label">Carboidratos</span></div>
+        <div class="meal-num"><span class="col-label">Fibras</span></div>
+        <div class="meal-num"><span class="col-label">Proteínas</span></div>
+        <div class="meal-num"><span class="col-label">Gorduras</span></div>
+        <div class="meal-num"><span class="col-label">Sódio</span></div>
+      </div>
+    </div>
+    
+  <details class="meal">
+    <summary class="meal-row">
+      <span class="chevron">▶</span>
+      <span class="meal-icon"></span>
+      <span class="meal-name">Café da Manhã</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">688</span></div>
+        <div class="meal-num"><span class="v">45.5g</span></div>
+        <div class="meal-num"><span class="v">15g</span></div>
+        <div class="meal-num"><span class="v">40.3g</span></div>
+        <div class="meal-num"><span class="v">40g</span></div>
+        <div class="meal-num"><span class="v">546mg</span></div>
+      </div>
+    </summary>
+    <div class="meal-items">
+      <table>
+        <thead><tr>
+          <th class="col-food">Alimento</th>
+          <th>kcal</th><th>Carb</th><th>Fibra</th>
+          <th>Prot.</th><th>Gord.</th><th>Sódio</th>
+        </tr></thead>
+        <tbody>
+    <tr>
+      <td class="col-food">BetterPB Pasta de Amendoim em Pó</td>
+      <td>29</td><td>2g</td><td>1.1g</td>
+      <td>4.3g</td><td>1g</td><td>26mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Mangas</td>
+      <td>21</td><td>5.4g</td><td>0.6g</td>
+      <td>0.2g</td><td>0.1g</td><td>1mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Abacate</td>
+      <td>88</td><td>4.7g</td><td>3.7g</td>
+      <td>1.1g</td><td>8.1g</td><td>4mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">GRANFRUTO Açaí 12%</td>
+      <td>41</td><td>0.6g</td><td>1.9g</td>
+      <td>0.6g</td><td>3.8g</td><td>3mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Ovo</td>
+      <td>220</td><td>1.2g</td><td>0g</td>
+      <td>18.9g</td><td>14.9g</td><td>210mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Framboesas Congeladas Não Adocicadas</td>
+      <td>20</td><td>4.5g</td><td>2.5g</td>
+      <td>0.5g</td><td>0.3g</td><td>0mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Wickbold Pão 100% Integral Girassol e Castanha</td>
+      <td>132</td><td>16.7g</td><td>3.4g</td>
+      <td>6.8g</td><td>4.3g</td><td>182mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Sadia Mussarela</td>
+      <td>96</td><td>0.6g</td><td>0g</td>
+      <td>7.2g</td><td>7.2g</td><td>120mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Hortifruti Kiwi</td>
+      <td>25</td><td>5.6g</td><td>1.3g</td>
+      <td>0.6g</td><td>0.3g</td><td>0mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Banana</td>
+      <td>16</td><td>4.1g</td><td>0.5g</td>
+      <td>0.2g</td><td>0.1g</td><td>0mg</td>
+    </tr></tbody>
+      </table>
+    </div>
+  </details>
+  <details class="meal">
+    <summary class="meal-row">
+      <span class="chevron">▶</span>
+      <span class="meal-icon"></span>
+      <span class="meal-name">Almoço</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">576</span></div>
+        <div class="meal-num"><span class="v">45g</span></div>
+        <div class="meal-num"><span class="v">5.8g</span></div>
+        <div class="meal-num"><span class="v">47.4g</span></div>
+        <div class="meal-num"><span class="v">22g</span></div>
+        <div class="meal-num"><span class="v">742mg</span></div>
+      </div>
+    </summary>
+    <div class="meal-items">
+      <table>
+        <thead><tr>
+          <th class="col-food">Alimento</th>
+          <th>kcal</th><th>Carb</th><th>Fibra</th>
+          <th>Prot.</th><th>Gord.</th><th>Sódio</th>
+        </tr></thead>
+        <tbody>
+    <tr>
+      <td class="col-food">Ovo</td>
+      <td>147</td><td>0.8g</td><td>0g</td>
+      <td>12.6g</td><td>9.9g</td><td>140mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Peito de Frango</td>
+      <td>195</td><td>0g</td><td>0g</td>
+      <td>29.6g</td><td>7.7g</td><td>393mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Quiabo Refogado</td>
+      <td>25</td><td>3.2g</td><td>1.4g</td>
+      <td>0.9g</td><td>1.3g</td><td>46mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Tio João Arroz Integral Cozido</td>
+      <td>99</td><td>20.6g</td><td>2.2g</td>
+      <td>2.1g</td><td>0.8g</td><td>1mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Purê de Batatas (com Leite Integral e Manteiga)</td>
+      <td>56</td><td>8.4g</td><td>0.8g</td>
+      <td>0.9g</td><td>2.1g</td><td>158mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Batata Inglesa Cozida</td>
+      <td>54</td><td>12g</td><td>1.4g</td>
+      <td>1.3g</td><td>0.1g</td><td>4mg</td>
+    </tr></tbody>
+      </table>
+    </div>
+  </details>
+    <div class="day-total">
+      <span></span><span></span>
+      <span class="total-label">Total</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">1264</span></div>
+        <div class="meal-num"><span class="v">90.5g</span></div>
+        <div class="meal-num"><span class="v">20.8g</span></div>
+        <div class="meal-num"><span class="v">87.7g</span></div>
+        <div class="meal-num"><span class="v">61.9g</span></div>
+        <div class="meal-num"><span class="v">1288mg</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="day-card">
+    <div class="day-header">
+      <span class="day-name">Sexta-feira</span>
+      <span class="day-date">15/05/2026</span>
+    </div>
+    <div class="col-headers">
+      <span></span><span></span><span></span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="col-label">Calorias</span></div>
+        <div class="meal-num"><span class="col-label">Carboidratos</span></div>
+        <div class="meal-num"><span class="col-label">Fibras</span></div>
+        <div class="meal-num"><span class="col-label">Proteínas</span></div>
+        <div class="meal-num"><span class="col-label">Gorduras</span></div>
+        <div class="meal-num"><span class="col-label">Sódio</span></div>
+      </div>
+    </div>
+    
+  <details class="meal">
+    <summary class="meal-row">
+      <span class="chevron">▶</span>
+      <span class="meal-icon"></span>
+      <span class="meal-name">Café da Manhã</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">603</span></div>
+        <div class="meal-num"><span class="v">44.7g</span></div>
+        <div class="meal-num"><span class="v">15.5g</span></div>
+        <div class="meal-num"><span class="v">30.5g</span></div>
+        <div class="meal-num"><span class="v">35.7g</span></div>
+        <div class="meal-num"><span class="v">430mg</span></div>
+      </div>
+    </summary>
+    <div class="meal-items">
+      <table>
+        <thead><tr>
+          <th class="col-food">Alimento</th>
+          <th>kcal</th><th>Carb</th><th>Fibra</th>
+          <th>Prot.</th><th>Gord.</th><th>Sódio</th>
+        </tr></thead>
+        <tbody>
+    <tr>
+      <td class="col-food">BetterPB Pasta de Amendoim em Pó</td>
+      <td>22</td><td>1.5g</td><td>0.8g</td>
+      <td>3.2g</td><td>0.8g</td><td>19mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Mangas</td>
+      <td>27</td><td>7g</td><td>0.7g</td>
+      <td>0.2g</td><td>0.1g</td><td>1mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">GRANFRUTO Açaí 12%</td>
+      <td>32</td><td>0.5g</td><td>1.5g</td>
+      <td>0.5g</td><td>2.9g</td><td>2mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Abacate</td>
+      <td>136</td><td>7.3g</td><td>5.7g</td>
+      <td>1.7g</td><td>12.5g</td><td>6mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Framboesas Congeladas Não Adocicadas</td>
+      <td>22</td><td>5.1g</td><td>2.8g</td>
+      <td>0.5g</td><td>0.3g</td><td>0mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Ovo</td>
+      <td>147</td><td>0.8g</td><td>0g</td>
+      <td>12.6g</td><td>9.9g</td><td>140mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Sadia Mussarela</td>
+      <td>64</td><td>0.4g</td><td>0g</td>
+      <td>4.8g</td><td>4.8g</td><td>80mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Banana</td>
+      <td>21</td><td>5.5g</td><td>0.6g</td>
+      <td>0.3g</td><td>0.1g</td><td>0mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Wickbold Pão 100% Integral Girassol e Castanha</td>
+      <td>132</td><td>16.7g</td><td>3.4g</td>
+      <td>6.8g</td><td>4.3g</td><td>182mg</td>
+    </tr></tbody>
+      </table>
+    </div>
+  </details>
+  <details class="meal">
+    <summary class="meal-row">
+      <span class="chevron">▶</span>
+      <span class="meal-icon"></span>
+      <span class="meal-name">Almoço</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">721</span></div>
+        <div class="meal-num"><span class="v">47.2g</span></div>
+        <div class="meal-num"><span class="v">6.4g</span></div>
+        <div class="meal-num"><span class="v">36.4g</span></div>
+        <div class="meal-num"><span class="v">42.7g</span></div>
+        <div class="meal-num"><span class="v">1243mg</span></div>
+      </div>
+    </summary>
+    <div class="meal-items">
+      <table>
+        <thead><tr>
+          <th class="col-food">Alimento</th>
+          <th>kcal</th><th>Carb</th><th>Fibra</th>
+          <th>Prot.</th><th>Gord.</th><th>Sódio</th>
+        </tr></thead>
+        <tbody>
+    <tr>
+      <td class="col-food">Super Frango Linguiça de Frango Apimentada</td>
+      <td>107</td><td>0.5g</td><td>1g</td>
+      <td>5.8g</td><td>9g</td><td>478mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Super Frango Linguiça de Frango com Queijo Coalho</td>
+      <td>254</td><td>1.4g</td><td>0g</td>
+      <td>13g</td><td>22g</td><td>594mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Batata Inglesa Cozida</td>
+      <td>88</td><td>19.7g</td><td>2.3g</td>
+      <td>2.2g</td><td>0.1g</td><td>7mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Ovo</td>
+      <td>147</td><td>0.8g</td><td>0g</td>
+      <td>12.6g</td><td>9.9g</td><td>140mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Tio João Arroz Integral Cozido</td>
+      <td>112</td><td>23.2g</td><td>2.4g</td>
+      <td>2.3g</td><td>0.9g</td><td>1mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Quiabo Refogado</td>
+      <td>13</td><td>1.6g</td><td>0.7g</td>
+      <td>0.5g</td><td>0.7g</td><td>23mg</td>
+    </tr></tbody>
+      </table>
+    </div>
+  </details>
+    <div class="day-total">
+      <span></span><span></span>
+      <span class="total-label">Total</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">1324</span></div>
+        <div class="meal-num"><span class="v">91.9g</span></div>
+        <div class="meal-num"><span class="v">21.9g</span></div>
+        <div class="meal-num"><span class="v">66.9g</span></div>
+        <div class="meal-num"><span class="v">78.3g</span></div>
+        <div class="meal-num"><span class="v">1673mg</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="day-card">
+    <div class="day-header">
+      <span class="day-name">Sábado</span>
+      <span class="day-date">16/05/2026</span>
+    </div>
+    <div class="col-headers">
+      <span></span><span></span><span></span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="col-label">Calorias</span></div>
+        <div class="meal-num"><span class="col-label">Carboidratos</span></div>
+        <div class="meal-num"><span class="col-label">Fibras</span></div>
+        <div class="meal-num"><span class="col-label">Proteínas</span></div>
+        <div class="meal-num"><span class="col-label">Gorduras</span></div>
+        <div class="meal-num"><span class="col-label">Sódio</span></div>
+      </div>
+    </div>
+    
+  <details class="meal">
+    <summary class="meal-row">
+      <span class="chevron">▶</span>
+      <span class="meal-icon"></span>
+      <span class="meal-name">Almoço</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">181</span></div>
+        <div class="meal-num"><span class="v">31.2g</span></div>
+        <div class="meal-num"><span class="v">4.4g</span></div>
+        <div class="meal-num"><span class="v">3.6g</span></div>
+        <div class="meal-num"><span class="v">5g</span></div>
+        <div class="meal-num"><span class="v">406mg</span></div>
+      </div>
+    </summary>
+    <div class="meal-items">
+      <table>
+        <thead><tr>
+          <th class="col-food">Alimento</th>
+          <th>kcal</th><th>Carb</th><th>Fibra</th>
+          <th>Prot.</th><th>Gord.</th><th>Sódio</th>
+        </tr></thead>
+        <tbody>
+    <tr>
+      <td class="col-food">Cenouras Cozidas</td>
+      <td>16</td><td>2.4g</td><td>0.9g</td>
+      <td>0.2g</td><td>0.7g</td><td>92mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Purê de Batatas (com Leite Integral e Manteiga)</td>
+      <td>56</td><td>8.4g</td><td>0.8g</td>
+      <td>0.9g</td><td>2.1g</td><td>158mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Tio João Arroz Integral Cozido</td>
+      <td>87</td><td>18.1g</td><td>1.9g</td>
+      <td>1.8g</td><td>0.7g</td><td>1mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Abóbora Cozida (de Abóbora Fresca)</td>
+      <td>11</td><td>1.3g</td><td>0.4g</td>
+      <td>0.3g</td><td>0.7g</td><td>80mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Abobrinha Cozida</td>
+      <td>11</td><td>1.1g</td><td>0.4g</td>
+      <td>0.3g</td><td>0.7g</td><td>75mg</td>
+    </tr></tbody>
+      </table>
+    </div>
+  </details>
+  <details class="meal">
+    <summary class="meal-row">
+      <span class="chevron">▶</span>
+      <span class="meal-icon"></span>
+      <span class="meal-name">Jantar</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">794</span></div>
+        <div class="meal-num"><span class="v">10.8g</span></div>
+        <div class="meal-num"><span class="v">3.1g</span></div>
+        <div class="meal-num"><span class="v">57g</span></div>
+        <div class="meal-num"><span class="v">57.1g</span></div>
+        <div class="meal-num"><span class="v">1254mg</span></div>
+      </div>
+    </summary>
+    <div class="meal-items">
+      <table>
+        <thead><tr>
+          <th class="col-food">Alimento</th>
+          <th>kcal</th><th>Carb</th><th>Fibra</th>
+          <th>Prot.</th><th>Gord.</th><th>Sódio</th>
+        </tr></thead>
+        <tbody>
+    <tr>
+      <td class="col-food">Da Colônia Amendo Power Crunchy</td>
+      <td>91</td><td>1.1g</td><td>1.1g</td>
+      <td>4.4g</td><td>7.6g</td><td>0mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Da Colônia Amendo Power com Cacau</td>
+      <td>91</td><td>1.2g</td><td>1.2g</td>
+      <td>4.2g</td><td>7.7g</td><td>5mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Sadia Salsicha de Frango</td>
+      <td>200</td><td>2.4g</td><td>0g</td>
+      <td>13.6g</td><td>14.8g</td><td>750mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Regina Queijo Coalho Espeto</td>
+      <td>77</td><td>0.8g</td><td>0g</td>
+      <td>4g</td><td>6.4g</td><td>152mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Ovo</td>
+      <td>294</td><td>1.5g</td><td>0g</td>
+      <td>25.2g</td><td>19.9g</td><td>280mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">BetterPB Pasta de Amendoim em Pó</td>
+      <td>22</td><td>1.5g</td><td>0.8g</td>
+      <td>3.2g</td><td>0.8g</td><td>19mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Canto de Minas Coalhada Triplo Zero</td>
+      <td>19</td><td>2.2g</td><td>0g</td>
+      <td>2.5g</td><td>0g</td><td>48mg</td>
+    </tr></tbody>
+      </table>
+    </div>
+  </details>
+  <details class="meal">
+    <summary class="meal-row">
+      <span class="chevron">▶</span>
+      <span class="meal-icon"></span>
+      <span class="meal-name">Outros / Lanches</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">154</span></div>
+        <div class="meal-num"><span class="v">1.6g</span></div>
+        <div class="meal-num"><span class="v">0g</span></div>
+        <div class="meal-num"><span class="v">8g</span></div>
+        <div class="meal-num"><span class="v">12.8g</span></div>
+        <div class="meal-num"><span class="v">304mg</span></div>
+      </div>
+    </summary>
+    <div class="meal-items">
+      <table>
+        <thead><tr>
+          <th class="col-food">Alimento</th>
+          <th>kcal</th><th>Carb</th><th>Fibra</th>
+          <th>Prot.</th><th>Gord.</th><th>Sódio</th>
+        </tr></thead>
+        <tbody>
+    <tr>
+      <td class="col-food">Regina Queijo Coalho Espeto</td>
+      <td>154</td><td>1.6g</td><td>0g</td>
+      <td>8g</td><td>12.8g</td><td>304mg</td>
+    </tr></tbody>
+      </table>
+    </div>
+  </details>
+    <div class="day-total">
+      <span></span><span></span>
+      <span class="total-label">Total</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">1129</span></div>
+        <div class="meal-num"><span class="v">43.5g</span></div>
+        <div class="meal-num"><span class="v">7.5g</span></div>
+        <div class="meal-num"><span class="v">68.6g</span></div>
+        <div class="meal-num"><span class="v">74.9g</span></div>
+        <div class="meal-num"><span class="v">1964mg</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="day-card">
+    <div class="day-header">
+      <span class="day-name">Domingo</span>
+      <span class="day-date">17/05/2026</span>
+    </div>
+    <div class="col-headers">
+      <span></span><span></span><span></span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="col-label">Calorias</span></div>
+        <div class="meal-num"><span class="col-label">Carboidratos</span></div>
+        <div class="meal-num"><span class="col-label">Fibras</span></div>
+        <div class="meal-num"><span class="col-label">Proteínas</span></div>
+        <div class="meal-num"><span class="col-label">Gorduras</span></div>
+        <div class="meal-num"><span class="col-label">Sódio</span></div>
+      </div>
+    </div>
+    
+  <details class="meal">
+    <summary class="meal-row">
+      <span class="chevron">▶</span>
+      <span class="meal-icon"></span>
+      <span class="meal-name">Café da Manhã</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">307</span></div>
+        <div class="meal-num"><span class="v">14g</span></div>
+        <div class="meal-num"><span class="v">3.1g</span></div>
+        <div class="meal-num"><span class="v">23.7g</span></div>
+        <div class="meal-num"><span class="v">17.7g</span></div>
+        <div class="meal-num"><span class="v">302mg</span></div>
+      </div>
+    </summary>
+    <div class="meal-items">
+      <table>
+        <thead><tr>
+          <th class="col-food">Alimento</th>
+          <th>kcal</th><th>Carb</th><th>Fibra</th>
+          <th>Prot.</th><th>Gord.</th><th>Sódio</th>
+        </tr></thead>
+        <tbody>
+    <tr>
+      <td class="col-food">Ovo</td>
+      <td>147</td><td>0.8g</td><td>0g</td>
+      <td>12.6g</td><td>9.9g</td><td>140mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Canto de Minas Coalhada Triplo Zero</td>
+      <td>36</td><td>4.4g</td><td>0g</td>
+      <td>4.8g</td><td>0g</td><td>147mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">BetterPB Pasta de Amendoim em Pó</td>
+      <td>14</td><td>1g</td><td>0.6g</td>
+      <td>2.1g</td><td>0.5g</td><td>13mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Peras</td>
+      <td>26</td><td>6.8g</td><td>1.4g</td>
+      <td>0.2g</td><td>0.1g</td><td>0mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Da Colônia Amendo Power Crunchy</td>
+      <td>42</td><td>0.5g</td><td>0.5g</td>
+      <td>2.1g</td><td>3.6g</td><td>0mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Da Colônia Amendo Power com Cacau</td>
+      <td>42</td><td>0.6g</td><td>0.6g</td>
+      <td>2g</td><td>3.6g</td><td>2mg</td>
+    </tr></tbody>
+      </table>
+    </div>
+  </details>
+  <details class="meal">
+    <summary class="meal-row">
+      <span class="chevron">▶</span>
+      <span class="meal-icon"></span>
+      <span class="meal-name">Almoço</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">475</span></div>
+        <div class="meal-num"><span class="v">50.4g</span></div>
+        <div class="meal-num"><span class="v">3.6g</span></div>
+        <div class="meal-num"><span class="v">17.3g</span></div>
+        <div class="meal-num"><span class="v">22.1g</span></div>
+        <div class="meal-num"><span class="v">736mg</span></div>
+      </div>
+    </summary>
+    <div class="meal-items">
+      <table>
+        <thead><tr>
+          <th class="col-food">Alimento</th>
+          <th>kcal</th><th>Carb</th><th>Fibra</th>
+          <th>Prot.</th><th>Gord.</th><th>Sódio</th>
+        </tr></thead>
+        <tbody>
+    <tr>
+      <td class="col-food">Estrogonofe de Frango</td>
+      <td>152</td><td>5.5g</td><td>0.4g</td>
+      <td>12.6g</td><td>8.7g</td><td>420mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Purê de Batatas (com Leite Integral e Manteiga)</td>
+      <td>79</td><td>11.7g</td><td>1g</td>
+      <td>1.3g</td><td>3g</td><td>222mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Tio João Arroz Integral Cozido</td>
+      <td>102</td><td>21.2g</td><td>2.2g</td>
+      <td>2.1g</td><td>0.8g</td><td>1mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Elma Chips Batata Palha Tradicional</td>
+      <td>142</td><td>12g</td><td>0g</td>
+      <td>1.3g</td><td>9.6g</td><td>93mg</td>
+    </tr></tbody>
+      </table>
+    </div>
+  </details>
+    <div class="day-total">
+      <span></span><span></span>
+      <span class="total-label">Total</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">782</span></div>
+        <div class="meal-num"><span class="v">64.4g</span></div>
+        <div class="meal-num"><span class="v">6.7g</span></div>
+        <div class="meal-num"><span class="v">41.1g</span></div>
+        <div class="meal-num"><span class="v">39.8g</span></div>
+        <div class="meal-num"><span class="v">1038mg</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="day-card">
+    <div class="day-header">
+      <span class="day-name">Segunda-feira</span>
+      <span class="day-date">18/05/2026</span>
+    </div>
+    <div class="col-headers">
+      <span></span><span></span><span></span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="col-label">Calorias</span></div>
+        <div class="meal-num"><span class="col-label">Carboidratos</span></div>
+        <div class="meal-num"><span class="col-label">Fibras</span></div>
+        <div class="meal-num"><span class="col-label">Proteínas</span></div>
+        <div class="meal-num"><span class="col-label">Gorduras</span></div>
+        <div class="meal-num"><span class="col-label">Sódio</span></div>
+      </div>
+    </div>
+    
+  <details class="meal">
+    <summary class="meal-row">
+      <span class="chevron">▶</span>
+      <span class="meal-icon"></span>
+      <span class="meal-name">Almoço</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">321</span></div>
+        <div class="meal-num"><span class="v">45.3g</span></div>
+        <div class="meal-num"><span class="v">5.7g</span></div>
+        <div class="meal-num"><span class="v">5.1g</span></div>
+        <div class="meal-num"><span class="v">13.5g</span></div>
+        <div class="meal-num"><span class="v">594mg</span></div>
+      </div>
+    </summary>
+    <div class="meal-items">
+      <table>
+        <thead><tr>
+          <th class="col-food">Alimento</th>
+          <th>kcal</th><th>Carb</th><th>Fibra</th>
+          <th>Prot.</th><th>Gord.</th><th>Sódio</th>
+        </tr></thead>
+        <tbody>
+    <tr>
+      <td class="col-food">Elma Chips Batata Palha Tradicional</td>
+      <td>114</td><td>9.6g</td><td>0g</td>
+      <td>1g</td><td>7.7g</td><td>74mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Abobrinha Cozida</td>
+      <td>8</td><td>0.8g</td><td>0.3g</td>
+      <td>0.3g</td><td>0.5g</td><td>55mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Abóbora Cozida (de Abóbora Fresca)</td>
+      <td>17</td><td>1.9g</td><td>0.6g</td>
+      <td>0.4g</td><td>1.1g</td><td>123mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Cenouras Cozidas</td>
+      <td>38</td><td>5.6g</td><td>2g</td>
+      <td>0.5g</td><td>1.7g</td><td>214mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Tio João Arroz Integral Cozido</td>
+      <td>99</td><td>20.6g</td><td>2.2g</td>
+      <td>2.1g</td><td>0.8g</td><td>1mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Purê de Batatas (com Leite Integral e Manteiga)</td>
+      <td>45</td><td>6.7g</td><td>0.6g</td>
+      <td>0.8g</td><td>1.7g</td><td>127mg</td>
+    </tr></tbody>
+      </table>
+    </div>
+  </details>
+  <details class="meal">
+    <summary class="meal-row">
+      <span class="chevron">▶</span>
+      <span class="meal-icon"></span>
+      <span class="meal-name">Jantar</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">689</span></div>
+        <div class="meal-num"><span class="v">28.6g</span></div>
+        <div class="meal-num"><span class="v">6.9g</span></div>
+        <div class="meal-num"><span class="v">45.5g</span></div>
+        <div class="meal-num"><span class="v">44g</span></div>
+        <div class="meal-num"><span class="v">758mg</span></div>
+      </div>
+    </summary>
+    <div class="meal-items">
+      <table>
+        <thead><tr>
+          <th class="col-food">Alimento</th>
+          <th>kcal</th><th>Carb</th><th>Fibra</th>
+          <th>Prot.</th><th>Gord.</th><th>Sódio</th>
+        </tr></thead>
+        <tbody>
+    <tr>
+      <td class="col-food">Président Queijo Prato</td>
+      <td>75</td><td>0.4g</td><td>0g</td>
+      <td>6.1g</td><td>5.5g</td><td>88mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">BetterPB Pasta de Amendoim em Pó</td>
+      <td>22</td><td>1.5g</td><td>0.8g</td>
+      <td>3.2g</td><td>0.8g</td><td>19mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Da Colônia Amendo Power com Cacau</td>
+      <td>91</td><td>1.2g</td><td>1.2g</td>
+      <td>4.2g</td><td>7.7g</td><td>5mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Da Colônia Amendo Power Crunchy</td>
+      <td>91</td><td>1.1g</td><td>1.1g</td>
+      <td>4.4g</td><td>7.6g</td><td>0mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Canto de Minas Coalhada Triplo Zero</td>
+      <td>32</td><td>3.8g</td><td>0g</td>
+      <td>4.2g</td><td>0g</td><td>82mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Sadia Mussarela</td>
+      <td>192</td><td>1.2g</td><td>0g</td>
+      <td>14.4g</td><td>14.4g</td><td>240mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Sadia Mortadela Defumada</td>
+      <td>40</td><td>1g</td><td>0g</td>
+      <td>1.6g</td><td>3.3g</td><td>136mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Wickbold Pão Integral Girassol e Castanha</td>
+      <td>146</td><td>18.4g</td><td>3.8g</td>
+      <td>7.5g</td><td>4.8g</td><td>188mg</td>
+    </tr></tbody>
+      </table>
+    </div>
+  </details>
+    <div class="day-total">
+      <span></span><span></span>
+      <span class="total-label">Total</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">1010</span></div>
+        <div class="meal-num"><span class="v">73.8g</span></div>
+        <div class="meal-num"><span class="v">12.6g</span></div>
+        <div class="meal-num"><span class="v">50.6g</span></div>
+        <div class="meal-num"><span class="v">57.5g</span></div>
+        <div class="meal-num"><span class="v">1352mg</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="day-card">
+    <div class="day-header">
+      <span class="day-name">Terça-feira</span>
+      <span class="day-date">19/05/2026</span>
+    </div>
+    <div class="col-headers">
+      <span></span><span></span><span></span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="col-label">Calorias</span></div>
+        <div class="meal-num"><span class="col-label">Carboidratos</span></div>
+        <div class="meal-num"><span class="col-label">Fibras</span></div>
+        <div class="meal-num"><span class="col-label">Proteínas</span></div>
+        <div class="meal-num"><span class="col-label">Gorduras</span></div>
+        <div class="meal-num"><span class="col-label">Sódio</span></div>
+      </div>
+    </div>
+    
+  <details class="meal">
+    <summary class="meal-row">
+      <span class="chevron">▶</span>
+      <span class="meal-icon"></span>
+      <span class="meal-name">Almoço</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">665</span></div>
+        <div class="meal-num"><span class="v">46.4g</span></div>
+        <div class="meal-num"><span class="v">3.9g</span></div>
+        <div class="meal-num"><span class="v">52.8g</span></div>
+        <div class="meal-num"><span class="v">27.9g</span></div>
+        <div class="meal-num"><span class="v">692mg</span></div>
+      </div>
+    </summary>
+    <div class="meal-items">
+      <table>
+        <thead><tr>
+          <th class="col-food">Alimento</th>
+          <th>kcal</th><th>Carb</th><th>Fibra</th>
+          <th>Prot.</th><th>Gord.</th><th>Sódio</th>
+        </tr></thead>
+        <tbody>
+    <tr>
+      <td class="col-food">Peito de Frango</td>
+      <td>234</td><td>0g</td><td>0g</td>
+      <td>35.5g</td><td>9.3g</td><td>472mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Ovo</td>
+      <td>147</td><td>0.8g</td><td>0g</td>
+      <td>12.6g</td><td>9.9g</td><td>140mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Batata Inglesa Cozida</td>
+      <td>58</td><td>12.9g</td><td>1.5g</td>
+      <td>1.4g</td><td>0.1g</td><td>5mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Tio João Arroz Integral Cozido</td>
+      <td>112</td><td>23.2g</td><td>2.4g</td>
+      <td>2.3g</td><td>0.9g</td><td>1mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Elma Chips Batata Palha Tradicional</td>
+      <td>114</td><td>9.6g</td><td>0g</td>
+      <td>1g</td><td>7.7g</td><td>74mg</td>
+    </tr></tbody>
+      </table>
+    </div>
+  </details>
+  <details class="meal">
+    <summary class="meal-row">
+      <span class="chevron">▶</span>
+      <span class="meal-icon"></span>
+      <span class="meal-name">Outros / Lanches</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">484</span></div>
+        <div class="meal-num"><span class="v">19.2g</span></div>
+        <div class="meal-num"><span class="v">3.8g</span></div>
+        <div class="meal-num"><span class="v">41.4g</span></div>
+        <div class="meal-num"><span class="v">27.1g</span></div>
+        <div class="meal-num"><span class="v">922mg</span></div>
+      </div>
+    </summary>
+    <div class="meal-items">
+      <table>
+        <thead><tr>
+          <th class="col-food">Alimento</th>
+          <th>kcal</th><th>Carb</th><th>Fibra</th>
+          <th>Prot.</th><th>Gord.</th><th>Sódio</th>
+        </tr></thead>
+        <tbody>
+    <tr>
+      <td class="col-food">Tirol Queijo Mussarela (18g)</td>
+      <td>57</td><td>0g</td><td>0g</td>
+      <td>4.2g</td><td>4.5g</td><td>0mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Scala Queijo Prato</td>
+      <td>106</td><td>1g</td><td>0g</td>
+      <td>7.2g</td><td>8.4g</td><td>237mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Itambé Requeijão Cremoso</td>
+      <td>79</td><td>0.7g</td><td>0g</td>
+      <td>3.5g</td><td>6.9g</td><td>145mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Hellmann's Maionese</td>
+      <td>37</td><td>0.8g</td><td>0g</td>
+      <td>0.1g</td><td>3.7g</td><td>72mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Gomes da Costa Atum Em Pedaços Ao Natural</td>
+      <td>90</td><td>0g</td><td>0g</td>
+      <td>20g</td><td>1.2g</td><td>293mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Wickbold Pão Integral Girassol e Castanha</td>
+      <td>115</td><td>16.7g</td><td>3.8g</td>
+      <td>6.4g</td><td>2.4g</td><td>175mg</td>
+    </tr></tbody>
+      </table>
+    </div>
+  </details>
+    <div class="day-total">
+      <span></span><span></span>
+      <span class="total-label">Total</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">1149</span></div>
+        <div class="meal-num"><span class="v">65.7g</span></div>
+        <div class="meal-num"><span class="v">7.7g</span></div>
+        <div class="meal-num"><span class="v">94.2g</span></div>
+        <div class="meal-num"><span class="v">55g</span></div>
+        <div class="meal-num"><span class="v">1614mg</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="day-card">
+    <div class="day-header">
+      <span class="day-name">Quarta-feira</span>
+      <span class="day-date">20/05/2026</span>
+    </div>
+    <div class="col-headers">
+      <span></span><span></span><span></span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="col-label">Calorias</span></div>
+        <div class="meal-num"><span class="col-label">Carboidratos</span></div>
+        <div class="meal-num"><span class="col-label">Fibras</span></div>
+        <div class="meal-num"><span class="col-label">Proteínas</span></div>
+        <div class="meal-num"><span class="col-label">Gorduras</span></div>
+        <div class="meal-num"><span class="col-label">Sódio</span></div>
+      </div>
+    </div>
+    
+  <details class="meal">
+    <summary class="meal-row">
+      <span class="chevron">▶</span>
+      <span class="meal-icon"></span>
+      <span class="meal-name">Café da Manhã</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">302</span></div>
+        <div class="meal-num"><span class="v">14.2g</span></div>
+        <div class="meal-num"><span class="v">2.6g</span></div>
+        <div class="meal-num"><span class="v">19.5g</span></div>
+        <div class="meal-num"><span class="v">18.9g</span></div>
+        <div class="meal-num"><span class="v">495mg</span></div>
+      </div>
+    </summary>
+    <div class="meal-items">
+      <table>
+        <thead><tr>
+          <th class="col-food">Alimento</th>
+          <th>kcal</th><th>Carb</th><th>Fibra</th>
+          <th>Prot.</th><th>Gord.</th><th>Sódio</th>
+        </tr></thead>
+        <tbody>
+    <tr>
+      <td class="col-food">Sadia Mussarela</td>
+      <td>96</td><td>0.6g</td><td>0g</td>
+      <td>7.2g</td><td>7.2g</td><td>120mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Scala Queijo Prato</td>
+      <td>106</td><td>1g</td><td>0g</td>
+      <td>7.2g</td><td>8.4g</td><td>237mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Wickbold Pão 100% Integral Girassol e Castanha</td>
+      <td>100</td><td>12.6g</td><td>2.6g</td>
+      <td>5.1g</td><td>3.3g</td><td>138mg</td>
+    </tr></tbody>
+      </table>
+    </div>
+  </details>
+  <details class="meal">
+    <summary class="meal-row">
+      <span class="chevron">▶</span>
+      <span class="meal-icon"></span>
+      <span class="meal-name">Almoço</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">635</span></div>
+        <div class="meal-num"><span class="v">36g</span></div>
+        <div class="meal-num"><span class="v">2.4g</span></div>
+        <div class="meal-num"><span class="v">51.7g</span></div>
+        <div class="meal-num"><span class="v">29.7g</span></div>
+        <div class="meal-num"><span class="v">706mg</span></div>
+      </div>
+    </summary>
+    <div class="meal-items">
+      <table>
+        <thead><tr>
+          <th class="col-food">Alimento</th>
+          <th>kcal</th><th>Carb</th><th>Fibra</th>
+          <th>Prot.</th><th>Gord.</th><th>Sódio</th>
+        </tr></thead>
+        <tbody>
+    <tr>
+      <td class="col-food">Elma Chips Batata Palha Tradicional</td>
+      <td>142</td><td>12g</td><td>0g</td>
+      <td>1.3g</td><td>9.6g</td><td>93mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Ovo</td>
+      <td>147</td><td>0.8g</td><td>0g</td>
+      <td>12.6g</td><td>9.9g</td><td>140mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Peito de Frango</td>
+      <td>234</td><td>0g</td><td>0g</td>
+      <td>35.5g</td><td>9.3g</td><td>472mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Tio João Arroz Integral Cozido</td>
+      <td>112</td><td>23.2g</td><td>2.4g</td>
+      <td>2.3g</td><td>0.9g</td><td>1mg</td>
+    </tr></tbody>
+      </table>
+    </div>
+  </details>
+  <details class="meal">
+    <summary class="meal-row">
+      <span class="chevron">▶</span>
+      <span class="meal-icon"></span>
+      <span class="meal-name">Outros / Lanches</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">442</span></div>
+        <div class="meal-num"><span class="v">17.7g</span></div>
+        <div class="meal-num"><span class="v">3.6g</span></div>
+        <div class="meal-num"><span class="v">41g</span></div>
+        <div class="meal-num"><span class="v">23.3g</span></div>
+        <div class="meal-num"><span class="v">842mg</span></div>
+      </div>
+    </summary>
+    <div class="meal-items">
+      <table>
+        <thead><tr>
+          <th class="col-food">Alimento</th>
+          <th>kcal</th><th>Carb</th><th>Fibra</th>
+          <th>Prot.</th><th>Gord.</th><th>Sódio</th>
+        </tr></thead>
+        <tbody>
+    <tr>
+      <td class="col-food">Gomes da Costa Atum Em Pedaços Ao Natural</td>
+      <td>90</td><td>0g</td><td>0g</td>
+      <td>20g</td><td>1.2g</td><td>293mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Itambé Requeijão Cremoso</td>
+      <td>79</td><td>0.7g</td><td>0g</td>
+      <td>3.5g</td><td>6.9g</td><td>145mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Tirol Queijo Mussarela (18g)</td>
+      <td>57</td><td>0g</td><td>0g</td>
+      <td>4.2g</td><td>4.5g</td><td>0mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Scala Queijo Prato</td>
+      <td>106</td><td>1g</td><td>0g</td>
+      <td>7.2g</td><td>8.4g</td><td>237mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Wickbold Pão Integral Girassol e Castanha</td>
+      <td>110</td><td>16g</td><td>3.6g</td>
+      <td>6.1g</td><td>2.3g</td><td>167mg</td>
+    </tr></tbody>
+      </table>
+    </div>
+  </details>
+    <div class="day-total">
+      <span></span><span></span>
+      <span class="total-label">Total</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">1379</span></div>
+        <div class="meal-num"><span class="v">67.9g</span></div>
+        <div class="meal-num"><span class="v">8.6g</span></div>
+        <div class="meal-num"><span class="v">112.2g</span></div>
+        <div class="meal-num"><span class="v">71.9g</span></div>
+        <div class="meal-num"><span class="v">2043mg</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="day-card">
+    <div class="day-header">
+      <span class="day-name">Quinta-feira</span>
+      <span class="day-date">21/05/2026</span>
+    </div>
+    <div class="col-headers">
+      <span></span><span></span><span></span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="col-label">Calorias</span></div>
+        <div class="meal-num"><span class="col-label">Carboidratos</span></div>
+        <div class="meal-num"><span class="col-label">Fibras</span></div>
+        <div class="meal-num"><span class="col-label">Proteínas</span></div>
+        <div class="meal-num"><span class="col-label">Gorduras</span></div>
+        <div class="meal-num"><span class="col-label">Sódio</span></div>
+      </div>
+    </div>
+    
+  <details class="meal">
+    <summary class="meal-row">
+      <span class="chevron">▶</span>
+      <span class="meal-icon"></span>
+      <span class="meal-name">Café da Manhã</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">378</span></div>
+        <div class="meal-num"><span class="v">10.6g</span></div>
+        <div class="meal-num"><span class="v">3.1g</span></div>
+        <div class="meal-num"><span class="v">25.7g</span></div>
+        <div class="meal-num"><span class="v">26.6g</span></div>
+        <div class="meal-num"><span class="v">618mg</span></div>
+      </div>
+    </summary>
+    <div class="meal-items">
+      <table>
+        <thead><tr>
+          <th class="col-food">Alimento</th>
+          <th>kcal</th><th>Carb</th><th>Fibra</th>
+          <th>Prot.</th><th>Gord.</th><th>Sódio</th>
+        </tr></thead>
+        <tbody>
+    <tr>
+      <td class="col-food">BetterPB Pasta de Amendoim em Pó</td>
+      <td>14</td><td>1g</td><td>0.6g</td>
+      <td>2.1g</td><td>0.5g</td><td>13mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Da Colônia Amendo Power com Cacau</td>
+      <td>42</td><td>0.6g</td><td>0.6g</td>
+      <td>2g</td><td>3.6g</td><td>2mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Da Colônia Amendo Power Crunchy</td>
+      <td>42</td><td>0.5g</td><td>0.5g</td>
+      <td>2.1g</td><td>3.6g</td><td>0mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Canto de Minas Coalhada Triplo Zero</td>
+      <td>12</td><td>1.5g</td><td>0g</td>
+      <td>1.6g</td><td>0g</td><td>50mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Frango Xadrez</td>
+      <td>268</td><td>7g</td><td>1.4g</td>
+      <td>17.9g</td><td>18.9g</td><td>553mg</td>
+    </tr></tbody>
+      </table>
+    </div>
+  </details>
+  <details class="meal">
+    <summary class="meal-row">
+      <span class="chevron">▶</span>
+      <span class="meal-icon"></span>
+      <span class="meal-name">Almoço</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">380</span></div>
+        <div class="meal-num"><span class="v">30.2g</span></div>
+        <div class="meal-num"><span class="v">3.8g</span></div>
+        <div class="meal-num"><span class="v">20.2g</span></div>
+        <div class="meal-num"><span class="v">19.8g</span></div>
+        <div class="meal-num"><span class="v">554mg</span></div>
+      </div>
+    </summary>
+    <div class="meal-items">
+      <table>
+        <thead><tr>
+          <th class="col-food">Alimento</th>
+          <th>kcal</th><th>Carb</th><th>Fibra</th>
+          <th>Prot.</th><th>Gord.</th><th>Sódio</th>
+        </tr></thead>
+        <tbody>
+    <tr>
+      <td class="col-food">Tio João Arroz Integral Cozido</td>
+      <td>112</td><td>23.2g</td><td>2.4g</td>
+      <td>2.3g</td><td>0.9g</td><td>1mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Frango Xadrez</td>
+      <td>268</td><td>7g</td><td>1.4g</td>
+      <td>17.9g</td><td>18.9g</td><td>553mg</td>
+    </tr></tbody>
+      </table>
+    </div>
+  </details>
+  <details class="meal">
+    <summary class="meal-row">
+      <span class="chevron">▶</span>
+      <span class="meal-icon"></span>
+      <span class="meal-name">Jantar</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">412</span></div>
+        <div class="meal-num"><span class="v">2.4g</span></div>
+        <div class="meal-num"><span class="v">0g</span></div>
+        <div class="meal-num"><span class="v">33.3g</span></div>
+        <div class="meal-num"><span class="v">29.3g</span></div>
+        <div class="meal-num"><span class="v">450mg</span></div>
+      </div>
+    </summary>
+    <div class="meal-items">
+      <table>
+        <thead><tr>
+          <th class="col-food">Alimento</th>
+          <th>kcal</th><th>Carb</th><th>Fibra</th>
+          <th>Prot.</th><th>Gord.</th><th>Sódio</th>
+        </tr></thead>
+        <tbody>
+    <tr>
+      <td class="col-food">Ovo</td>
+      <td>220</td><td>1.2g</td><td>0g</td>
+      <td>18.9g</td><td>14.9g</td><td>210mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Sadia Mussarela</td>
+      <td>192</td><td>1.2g</td><td>0g</td>
+      <td>14.4g</td><td>14.4g</td><td>240mg</td>
+    </tr></tbody>
+      </table>
+    </div>
+  </details>
+    <div class="day-total">
+      <span></span><span></span>
+      <span class="total-label">Total</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">1170</span></div>
+        <div class="meal-num"><span class="v">43.2g</span></div>
+        <div class="meal-num"><span class="v">6.9g</span></div>
+        <div class="meal-num"><span class="v">79.2g</span></div>
+        <div class="meal-num"><span class="v">75.7g</span></div>
+        <div class="meal-num"><span class="v">1622mg</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="day-card">
+    <div class="day-header">
+      <span class="day-name">Sexta-feira</span>
+      <span class="day-date">22/05/2026</span>
+    </div>
+    <div class="col-headers">
+      <span></span><span></span><span></span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="col-label">Calorias</span></div>
+        <div class="meal-num"><span class="col-label">Carboidratos</span></div>
+        <div class="meal-num"><span class="col-label">Fibras</span></div>
+        <div class="meal-num"><span class="col-label">Proteínas</span></div>
+        <div class="meal-num"><span class="col-label">Gorduras</span></div>
+        <div class="meal-num"><span class="col-label">Sódio</span></div>
+      </div>
+    </div>
+    
+  <details class="meal">
+    <summary class="meal-row">
+      <span class="chevron">▶</span>
+      <span class="meal-icon"></span>
+      <span class="meal-name">Almoço</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">500</span></div>
+        <div class="meal-num"><span class="v">37.8g</span></div>
+        <div class="meal-num"><span class="v">2.7g</span></div>
+        <div class="meal-num"><span class="v">39.4g</span></div>
+        <div class="meal-num"><span class="v">19.9g</span></div>
+        <div class="meal-num"><span class="v">566mg</span></div>
+      </div>
+    </summary>
+    <div class="meal-items">
+      <table>
+        <thead><tr>
+          <th class="col-food">Alimento</th>
+          <th>kcal</th><th>Carb</th><th>Fibra</th>
+          <th>Prot.</th><th>Gord.</th><th>Sódio</th>
+        </tr></thead>
+        <tbody>
+    <tr>
+      <td class="col-food">Peito de Frango</td>
+      <td>234</td><td>0g</td><td>0g</td>
+      <td>35.5g</td><td>9.3g</td><td>472mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Elma Chips Batata Palha Tradicional</td>
+      <td>142</td><td>12g</td><td>0g</td>
+      <td>1.3g</td><td>9.6g</td><td>93mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Tio João Arroz Integral Cozido</td>
+      <td>124</td><td>25.8g</td><td>2.7g</td>
+      <td>2.6g</td><td>1g</td><td>1mg</td>
+    </tr></tbody>
+      </table>
+    </div>
+  </details>
+  <details class="meal">
+    <summary class="meal-row">
+      <span class="chevron">▶</span>
+      <span class="meal-icon"></span>
+      <span class="meal-name">Jantar</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">593</span></div>
+        <div class="meal-num"><span class="v">28.7g</span></div>
+        <div class="meal-num"><span class="v">5.9g</span></div>
+        <div class="meal-num"><span class="v">43.3g</span></div>
+        <div class="meal-num"><span class="v">33.2g</span></div>
+        <div class="meal-num"><span class="v">725mg</span></div>
+      </div>
+    </summary>
+    <div class="meal-items">
+      <table>
+        <thead><tr>
+          <th class="col-food">Alimento</th>
+          <th>kcal</th><th>Carb</th><th>Fibra</th>
+          <th>Prot.</th><th>Gord.</th><th>Sódio</th>
+        </tr></thead>
+        <tbody>
+    <tr>
+      <td class="col-food">Wickbold Pão Integral Girassol e Castanha</td>
+      <td>181</td><td>26.3g</td><td>5.9g</td>
+      <td>10.1g</td><td>3.9g</td><td>275mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Ovo</td>
+      <td>220</td><td>1.2g</td><td>0g</td>
+      <td>18.9g</td><td>14.9g</td><td>210mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Sadia Mussarela</td>
+      <td>192</td><td>1.2g</td><td>0g</td>
+      <td>14.4g</td><td>14.4g</td><td>240mg</td>
+    </tr></tbody>
+      </table>
+    </div>
+  </details>
+    <div class="day-total">
+      <span></span><span></span>
+      <span class="total-label">Total</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">1093</span></div>
+        <div class="meal-num"><span class="v">66.5g</span></div>
+        <div class="meal-num"><span class="v">8.6g</span></div>
+        <div class="meal-num"><span class="v">82.7g</span></div>
+        <div class="meal-num"><span class="v">53g</span></div>
+        <div class="meal-num"><span class="v">1291mg</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="day-card">
+    <div class="day-header">
+      <span class="day-name">Sábado</span>
+      <span class="day-date">23/05/2026</span>
+    </div>
+    <div class="col-headers">
+      <span></span><span></span><span></span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="col-label">Calorias</span></div>
+        <div class="meal-num"><span class="col-label">Carboidratos</span></div>
+        <div class="meal-num"><span class="col-label">Fibras</span></div>
+        <div class="meal-num"><span class="col-label">Proteínas</span></div>
+        <div class="meal-num"><span class="col-label">Gorduras</span></div>
+        <div class="meal-num"><span class="col-label">Sódio</span></div>
+      </div>
+    </div>
+    
+  <details class="meal">
+    <summary class="meal-row">
+      <span class="chevron">▶</span>
+      <span class="meal-icon"></span>
+      <span class="meal-name">Café da Manhã</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">328</span></div>
+        <div class="meal-num"><span class="v">40.2g</span></div>
+        <div class="meal-num"><span class="v">12.3g</span></div>
+        <div class="meal-num"><span class="v">6.5g</span></div>
+        <div class="meal-num"><span class="v">18.2g</span></div>
+        <div class="meal-num"><span class="v">96mg</span></div>
+      </div>
+    </summary>
+    <div class="meal-items">
+      <table>
+        <thead><tr>
+          <th class="col-food">Alimento</th>
+          <th>kcal</th><th>Carb</th><th>Fibra</th>
+          <th>Prot.</th><th>Gord.</th><th>Sódio</th>
+        </tr></thead>
+        <tbody>
+    <tr>
+      <td class="col-food">Wickbold Pão 100% Integral Girassol e Castanha</td>
+      <td>62</td><td>7.8g</td><td>1.6g</td>
+      <td>3.2g</td><td>2g</td><td>86mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Peras</td>
+      <td>23</td><td>6.2g</td><td>1.2g</td>
+      <td>0.2g</td><td>0.1g</td><td>0mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">GRANFRUTO Açaí 12%</td>
+      <td>34</td><td>0.5g</td><td>1.6g</td>
+      <td>0.5g</td><td>3.2g</td><td>3mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Banana</td>
+      <td>62</td><td>16g</td><td>1.8g</td>
+      <td>0.8g</td><td>0.2g</td><td>1mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Abacate</td>
+      <td>136</td><td>7.3g</td><td>5.7g</td>
+      <td>1.7g</td><td>12.5g</td><td>6mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Polpa Norte Polpa de Cupuaçu</td>
+      <td>11</td><td>2.4g</td><td>0.4g</td>
+      <td>0.2g</td><td>0.2g</td><td>0mg</td>
+    </tr></tbody>
+      </table>
+    </div>
+  </details>
+  <details class="meal">
+    <summary class="meal-row">
+      <span class="chevron">▶</span>
+      <span class="meal-icon"></span>
+      <span class="meal-name">Almoço</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">591</span></div>
+        <div class="meal-num"><span class="v">15.8g</span></div>
+        <div class="meal-num"><span class="v">7.2g</span></div>
+        <div class="meal-num"><span class="v">59.4g</span></div>
+        <div class="meal-num"><span class="v">32.1g</span></div>
+        <div class="meal-num"><span class="v">1291mg</span></div>
+      </div>
+    </summary>
+    <div class="meal-items">
+      <table>
+        <thead><tr>
+          <th class="col-food">Alimento</th>
+          <th>kcal</th><th>Carb</th><th>Fibra</th>
+          <th>Prot.</th><th>Gord.</th><th>Sódio</th>
+        </tr></thead>
+        <tbody>
+    <tr>
+      <td class="col-food">Frango Assado</td>
+      <td>474</td><td>0g</td><td>0g</td>
+      <td>54.2g</td><td>27g</td><td>809mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Couve-Flor Cozida (de Couve-Flor Fresca)</td>
+      <td>48</td><td>4g</td><td>2.6g</td>
+      <td>1.8g</td><td>3.3g</td><td>289mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Brócolis Cozido</td>
+      <td>22</td><td>4.4g</td><td>2.4g</td>
+      <td>2.3g</td><td>0.1g</td><td>21mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Cenouras Cozidas</td>
+      <td>22</td><td>3.2g</td><td>1.2g</td>
+      <td>0.3g</td><td>1g</td><td>122mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Vagem Cozida</td>
+      <td>6</td><td>0.7g</td><td>0.3g</td>
+      <td>0.3g</td><td>0.3g</td><td>2mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Cebolas Maduras Cozidas</td>
+      <td>15</td><td>2.5g</td><td>0.3g</td>
+      <td>0.3g</td><td>0.5g</td><td>47mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Pimentão Verde</td>
+      <td>4</td><td>1g</td><td>0.4g</td>
+      <td>0.2g</td><td>0g</td><td>1mg</td>
+    </tr></tbody>
+      </table>
+    </div>
+  </details>
+  <details class="meal">
+    <summary class="meal-row">
+      <span class="chevron">▶</span>
+      <span class="meal-icon"></span>
+      <span class="meal-name">Jantar</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">465</span></div>
+        <div class="meal-num"><span class="v">30.5g</span></div>
+        <div class="meal-num"><span class="v">6.5g</span></div>
+        <div class="meal-num"><span class="v">31.5g</span></div>
+        <div class="meal-num"><span class="v">24.1g</span></div>
+        <div class="meal-num"><span class="v">629mg</span></div>
+      </div>
+    </summary>
+    <div class="meal-items">
+      <table>
+        <thead><tr>
+          <th class="col-food">Alimento</th>
+          <th>kcal</th><th>Carb</th><th>Fibra</th>
+          <th>Prot.</th><th>Gord.</th><th>Sódio</th>
+        </tr></thead>
+        <tbody>
+    <tr>
+      <td class="col-food">Wickbold Pão Integral Girassol e Castanha</td>
+      <td>198</td><td>28.8g</td><td>6.5g</td>
+      <td>11g</td><td>4.2g</td><td>301mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Président Queijo Prato</td>
+      <td>75</td><td>0.4g</td><td>0g</td>
+      <td>6.1g</td><td>5.5g</td><td>88mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Sadia Mussarela</td>
+      <td>192</td><td>1.2g</td><td>0g</td>
+      <td>14.4g</td><td>14.4g</td><td>240mg</td>
+    </tr></tbody>
+      </table>
+    </div>
+  </details>
+    <div class="day-total">
+      <span></span><span></span>
+      <span class="total-label">Total</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">1384</span></div>
+        <div class="meal-num"><span class="v">86.5g</span></div>
+        <div class="meal-num"><span class="v">26g</span></div>
+        <div class="meal-num"><span class="v">97.4g</span></div>
+        <div class="meal-num"><span class="v">74.4g</span></div>
+        <div class="meal-num"><span class="v">2016mg</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="day-card">
+    <div class="day-header">
+      <span class="day-name">Domingo</span>
+      <span class="day-date">24/05/2026</span>
+    </div>
+    <div class="col-headers">
+      <span></span><span></span><span></span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="col-label">Calorias</span></div>
+        <div class="meal-num"><span class="col-label">Carboidratos</span></div>
+        <div class="meal-num"><span class="col-label">Fibras</span></div>
+        <div class="meal-num"><span class="col-label">Proteínas</span></div>
+        <div class="meal-num"><span class="col-label">Gorduras</span></div>
+        <div class="meal-num"><span class="col-label">Sódio</span></div>
+      </div>
+    </div>
+    
+  <details class="meal">
+    <summary class="meal-row">
+      <span class="chevron">▶</span>
+      <span class="meal-icon"></span>
+      <span class="meal-name">Almoço</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">203</span></div>
+        <div class="meal-num"><span class="v">36.5g</span></div>
+        <div class="meal-num"><span class="v">7.2g</span></div>
+        <div class="meal-num"><span class="v">5.7g</span></div>
+        <div class="meal-num"><span class="v">4.5g</span></div>
+        <div class="meal-num"><span class="v">356mg</span></div>
+      </div>
+    </summary>
+    <div class="meal-items">
+      <table>
+        <thead><tr>
+          <th class="col-food">Alimento</th>
+          <th>kcal</th><th>Carb</th><th>Fibra</th>
+          <th>Prot.</th><th>Gord.</th><th>Sódio</th>
+        </tr></thead>
+        <tbody>
+    <tr>
+      <td class="col-food">Cebolas Maduras Cozidas</td>
+      <td>15</td><td>2.5g</td><td>0.3g</td>
+      <td>0.3g</td><td>0.5g</td><td>47mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Cenouras Cozidas</td>
+      <td>22</td><td>3.2g</td><td>1.2g</td>
+      <td>0.3g</td><td>1g</td><td>122mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Couve-Flor Cozida (de Couve-Flor Fresca)</td>
+      <td>29</td><td>2.4g</td><td>1.6g</td>
+      <td>1.1g</td><td>2g</td><td>173mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Tio João Arroz Integral Cozido</td>
+      <td>124</td><td>25.8g</td><td>2.7g</td>
+      <td>2.6g</td><td>1g</td><td>1mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Brócolis Cozido</td>
+      <td>13</td><td>2.6g</td><td>1.4g</td>
+      <td>1.4g</td><td>0.1g</td><td>13mg</td>
+    </tr></tbody>
+      </table>
+    </div>
+  </details>
+  <details class="meal">
+    <summary class="meal-row">
+      <span class="chevron">▶</span>
+      <span class="meal-icon"></span>
+      <span class="meal-name">Jantar</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">372</span></div>
+        <div class="meal-num"><span class="v">29.7g</span></div>
+        <div class="meal-num"><span class="v">6.1g</span></div>
+        <div class="meal-num"><span class="v">46.1g</span></div>
+        <div class="meal-num"><span class="v">8.3g</span></div>
+        <div class="meal-num"><span class="v">377mg</span></div>
+      </div>
+    </summary>
+    <div class="meal-items">
+      <table>
+        <thead><tr>
+          <th class="col-food">Alimento</th>
+          <th>kcal</th><th>Carb</th><th>Fibra</th>
+          <th>Prot.</th><th>Gord.</th><th>Sódio</th>
+        </tr></thead>
+        <tbody>
+    <tr>
+      <td class="col-food">Filé de Tilápia Grelhado</td>
+      <td>210</td><td>0.6g</td><td>0.2g</td>
+      <td>40.9g</td><td>5g</td><td>159mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Brócolis Cozido</td>
+      <td>16</td><td>3.1g</td><td>1.7g</td>
+      <td>1.6g</td><td>0.1g</td><td>15mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Couve-Flor Cozida (de Couve-Flor Fresca)</td>
+      <td>34</td><td>2.8g</td><td>1.8g</td>
+      <td>1.2g</td><td>2.3g</td><td>202mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Tio João Arroz Integral Cozido</td>
+      <td>112</td><td>23.2g</td><td>2.4g</td>
+      <td>2.3g</td><td>0.9g</td><td>1mg</td>
+    </tr></tbody>
+      </table>
+    </div>
+  </details>
+    <div class="day-total">
+      <span></span><span></span>
+      <span class="total-label">Total</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">575</span></div>
+        <div class="meal-num"><span class="v">66.2g</span></div>
+        <div class="meal-num"><span class="v">13.3g</span></div>
+        <div class="meal-num"><span class="v">51.8g</span></div>
+        <div class="meal-num"><span class="v">12.8g</span></div>
+        <div class="meal-num"><span class="v">733mg</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="day-card">
+    <div class="day-header">
+      <span class="day-name">Segunda-feira</span>
+      <span class="day-date">25/05/2026</span>
+    </div>
+    <div class="col-headers">
+      <span></span><span></span><span></span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="col-label">Calorias</span></div>
+        <div class="meal-num"><span class="col-label">Carboidratos</span></div>
+        <div class="meal-num"><span class="col-label">Fibras</span></div>
+        <div class="meal-num"><span class="col-label">Proteínas</span></div>
+        <div class="meal-num"><span class="col-label">Gorduras</span></div>
+        <div class="meal-num"><span class="col-label">Sódio</span></div>
+      </div>
+    </div>
+    
+  <details class="meal">
+    <summary class="meal-row">
+      <span class="chevron">▶</span>
+      <span class="meal-icon"></span>
+      <span class="meal-name">Café da Manhã</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">470</span></div>
+        <div class="meal-num"><span class="v">39.6g</span></div>
+        <div class="meal-num"><span class="v">11.9g</span></div>
+        <div class="meal-num"><span class="v">21.9g</span></div>
+        <div class="meal-num"><span class="v">26.6g</span></div>
+        <div class="meal-num"><span class="v">305mg</span></div>
+      </div>
+    </summary>
+    <div class="meal-items">
+      <table>
+        <thead><tr>
+          <th class="col-food">Alimento</th>
+          <th>kcal</th><th>Carb</th><th>Fibra</th>
+          <th>Prot.</th><th>Gord.</th><th>Sódio</th>
+        </tr></thead>
+        <tbody>
+    <tr>
+      <td class="col-food">Ovo</td>
+      <td>74</td><td>0.4g</td><td>0g</td>
+      <td>6.3g</td><td>5g</td><td>70mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Sadia Mussarela</td>
+      <td>96</td><td>0.6g</td><td>0g</td>
+      <td>7.2g</td><td>7.2g</td><td>120mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">BetterPB Pasta de Amendoim em Pó</td>
+      <td>14</td><td>1g</td><td>0.6g</td>
+      <td>2.1g</td><td>0.5g</td><td>13mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Mangas</td>
+      <td>27</td><td>7g</td><td>0.7g</td>
+      <td>0.2g</td><td>0.1g</td><td>1mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Abacate</td>
+      <td>83</td><td>4.4g</td><td>3.5g</td>
+      <td>1g</td><td>7.6g</td><td>4mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Framboesas Congeladas Não Adocicadas</td>
+      <td>16</td><td>3.6g</td><td>2g</td>
+      <td>0.4g</td><td>0.2g</td><td>0mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Banana</td>
+      <td>53</td><td>13.5g</td><td>1.5g</td>
+      <td>0.6g</td><td>0.2g</td><td>1mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">GRANFRUTO Açaí 12%</td>
+      <td>39</td><td>0.6g</td><td>1.8g</td>
+      <td>0.6g</td><td>3.6g</td><td>3mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Wickbold Pão 100% Integral Girassol e Castanha</td>
+      <td>68</td><td>8.5g</td><td>1.8g</td>
+      <td>3.5g</td><td>2.2g</td><td>93mg</td>
+    </tr></tbody>
+      </table>
+    </div>
+  </details>
+  <details class="meal">
+    <summary class="meal-row">
+      <span class="chevron">▶</span>
+      <span class="meal-icon"></span>
+      <span class="meal-name">Almoço</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">454</span></div>
+        <div class="meal-num"><span class="v">31.6g</span></div>
+        <div class="meal-num"><span class="v">5.9g</span></div>
+        <div class="meal-num"><span class="v">35.6g</span></div>
+        <div class="meal-num"><span class="v">20.1g</span></div>
+        <div class="meal-num"><span class="v">627mg</span></div>
+      </div>
+    </summary>
+    <div class="meal-items">
+      <table>
+        <thead><tr>
+          <th class="col-food">Alimento</th>
+          <th>kcal</th><th>Carb</th><th>Fibra</th>
+          <th>Prot.</th><th>Gord.</th><th>Sódio</th>
+        </tr></thead>
+        <tbody>
+    <tr>
+      <td class="col-food">Ovo</td>
+      <td>74</td><td>0.4g</td><td>0g</td>
+      <td>6.3g</td><td>5g</td><td>70mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Tio João Arroz Integral Cozido</td>
+      <td>124</td><td>25.8g</td><td>2.7g</td>
+      <td>2.6g</td><td>1g</td><td>1mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Brócolis Cozido</td>
+      <td>15</td><td>2.9g</td><td>1.6g</td>
+      <td>1.5g</td><td>0.1g</td><td>14mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Couve-Flor Cozida (de Couve-Flor Fresca)</td>
+      <td>30</td><td>2.5g</td><td>1.6g</td>
+      <td>1.1g</td><td>2.1g</td><td>182mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Frango Assado</td>
+      <td>211</td><td>0g</td><td>0g</td>
+      <td>24.1g</td><td>12g</td><td>360mg</td>
+    </tr></tbody>
+      </table>
+    </div>
+  </details>
+    <div class="day-total">
+      <span></span><span></span>
+      <span class="total-label">Total</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">924</span></div>
+        <div class="meal-num"><span class="v">71.1g</span></div>
+        <div class="meal-num"><span class="v">17.8g</span></div>
+        <div class="meal-num"><span class="v">57.5g</span></div>
+        <div class="meal-num"><span class="v">46.7g</span></div>
+        <div class="meal-num"><span class="v">932mg</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="day-card">
+    <div class="day-header">
+      <span class="day-name">Terça-feira</span>
+      <span class="day-date">26/05/2026</span>
+    </div>
+    <div class="col-headers">
+      <span></span><span></span><span></span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="col-label">Calorias</span></div>
+        <div class="meal-num"><span class="col-label">Carboidratos</span></div>
+        <div class="meal-num"><span class="col-label">Fibras</span></div>
+        <div class="meal-num"><span class="col-label">Proteínas</span></div>
+        <div class="meal-num"><span class="col-label">Gorduras</span></div>
+        <div class="meal-num"><span class="col-label">Sódio</span></div>
+      </div>
+    </div>
+    
+  <details class="meal">
+    <summary class="meal-row">
+      <span class="chevron">▶</span>
+      <span class="meal-icon"></span>
+      <span class="meal-name">Café da Manhã</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">453</span></div>
+        <div class="meal-num"><span class="v">37.3g</span></div>
+        <div class="meal-num"><span class="v">9.7g</span></div>
+        <div class="meal-num"><span class="v">21.4g</span></div>
+        <div class="meal-num"><span class="v">25.8g</span></div>
+        <div class="meal-num"><span class="v">303mg</span></div>
+      </div>
+    </summary>
+    <div class="meal-items">
+      <table>
+        <thead><tr>
+          <th class="col-food">Alimento</th>
+          <th>kcal</th><th>Carb</th><th>Fibra</th>
+          <th>Prot.</th><th>Gord.</th><th>Sódio</th>
+        </tr></thead>
+        <tbody>
+    <tr>
+      <td class="col-food">Morangos Congelados</td>
+      <td>25</td><td>6.8g</td><td>0.6g</td>
+      <td>0.2g</td><td>0g</td><td>1mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Mangas</td>
+      <td>16</td><td>4.1g</td><td>0.4g</td>
+      <td>0.1g</td><td>0.1g</td><td>0mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">GRANFRUTO Açaí 12%</td>
+      <td>39</td><td>0.6g</td><td>1.8g</td>
+      <td>0.6g</td><td>3.6g</td><td>3mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Abacate</td>
+      <td>77</td><td>4.1g</td><td>3.2g</td>
+      <td>1g</td><td>7g</td><td>3mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Ovo</td>
+      <td>74</td><td>0.4g</td><td>0g</td>
+      <td>6.3g</td><td>5g</td><td>70mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Wickbold Pão 100% Integral Girassol e Castanha</td>
+      <td>68</td><td>8.5g</td><td>1.8g</td>
+      <td>3.5g</td><td>2.2g</td><td>93mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">BetterPB Pasta de Amendoim em Pó</td>
+      <td>14</td><td>1g</td><td>0.6g</td>
+      <td>2.1g</td><td>0.5g</td><td>13mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Sadia Mussarela</td>
+      <td>96</td><td>0.6g</td><td>0g</td>
+      <td>7.2g</td><td>7.2g</td><td>120mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Banana</td>
+      <td>44</td><td>11.2g</td><td>1.3g</td>
+      <td>0.5g</td><td>0.2g</td><td>0mg</td>
+    </tr></tbody>
+      </table>
+    </div>
+  </details>
+  <details class="meal">
+    <summary class="meal-row">
+      <span class="chevron">▶</span>
+      <span class="meal-icon"></span>
+      <span class="meal-name">Almoço</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">468</span></div>
+        <div class="meal-num"><span class="v">38.6g</span></div>
+        <div class="meal-num"><span class="v">12.2g</span></div>
+        <div class="meal-num"><span class="v">35g</span></div>
+        <div class="meal-num"><span class="v">19.1g</span></div>
+        <div class="meal-num"><span class="v">686mg</span></div>
+      </div>
+    </summary>
+    <div class="meal-items">
+      <table>
+        <thead><tr>
+          <th class="col-food">Alimento</th>
+          <th>kcal</th><th>Carb</th><th>Fibra</th>
+          <th>Prot.</th><th>Gord.</th><th>Sódio</th>
+        </tr></thead>
+        <tbody>
+    <tr>
+      <td class="col-food">Bife de Carne de Vaca</td>
+      <td>252</td><td>0g</td><td>0g</td>
+      <td>27.3g</td><td>15g</td><td>373mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Cenouras Cozidas</td>
+      <td>11</td><td>1.6g</td><td>0.6g</td>
+      <td>0.2g</td><td>0.5g</td><td>61mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Brócolis Cozido</td>
+      <td>6</td><td>1.1g</td><td>0.6g</td>
+      <td>0.6g</td><td>0g</td><td>5mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Tio João Arroz Integral Cozido</td>
+      <td>98</td><td>20.4g</td><td>2.1g</td>
+      <td>2.1g</td><td>0.8g</td><td>1mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Couve-Flor Cozida (de Couve-Flor Fresca)</td>
+      <td>14</td><td>1.2g</td><td>0.8g</td>
+      <td>0.5g</td><td>1g</td><td>84mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Chuchu Cozido</td>
+      <td>4</td><td>0.9g</td><td>0.5g</td>
+      <td>0.1g</td><td>0.1g</td><td>0mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Berinjela Cozida</td>
+      <td>13</td><td>1.7g</td><td>0.5g</td>
+      <td>0.2g</td><td>0.8g</td><td>98mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Abobrinha Cozida</td>
+      <td>9</td><td>0.9g</td><td>0.3g</td>
+      <td>0.3g</td><td>0.6g</td><td>62mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Carioca Feijão Cozido</td>
+      <td>61</td><td>10.9g</td><td>6.8g</td>
+      <td>3.8g</td><td>0.4g</td><td>2mg</td>
+    </tr></tbody>
+      </table>
+    </div>
+  </details>
+  <details class="meal">
+    <summary class="meal-row">
+      <span class="chevron">▶</span>
+      <span class="meal-icon"></span>
+      <span class="meal-name">Jantar</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">135</span></div>
+        <div class="meal-num"><span class="v">17g</span></div>
+        <div class="meal-num"><span class="v">3.5g</span></div>
+        <div class="meal-num"><span class="v">6.9g</span></div>
+        <div class="meal-num"><span class="v">4.4g</span></div>
+        <div class="meal-num"><span class="v">174mg</span></div>
+      </div>
+    </summary>
+    <div class="meal-items">
+      <table>
+        <thead><tr>
+          <th class="col-food">Alimento</th>
+          <th>kcal</th><th>Carb</th><th>Fibra</th>
+          <th>Prot.</th><th>Gord.</th><th>Sódio</th>
+        </tr></thead>
+        <tbody>
+    <tr>
+      <td class="col-food">Wickbold Pão Integral Girassol e Castanha</td>
+      <td>135</td><td>17g</td><td>3.5g</td>
+      <td>6.9g</td><td>4.4g</td><td>174mg</td>
+    </tr></tbody>
+      </table>
+    </div>
+  </details>
+    <div class="day-total">
+      <span></span><span></span>
+      <span class="total-label">Total</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">1056</span></div>
+        <div class="meal-num"><span class="v">92.8g</span></div>
+        <div class="meal-num"><span class="v">25.4g</span></div>
+        <div class="meal-num"><span class="v">63.3g</span></div>
+        <div class="meal-num"><span class="v">49.3g</span></div>
+        <div class="meal-num"><span class="v">1163mg</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="day-card">
+    <div class="day-header">
+      <span class="day-name">Quarta-feira</span>
+      <span class="day-date">27/05/2026</span>
+    </div>
+    <div class="col-headers">
+      <span></span><span></span><span></span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="col-label">Calorias</span></div>
+        <div class="meal-num"><span class="col-label">Carboidratos</span></div>
+        <div class="meal-num"><span class="col-label">Fibras</span></div>
+        <div class="meal-num"><span class="col-label">Proteínas</span></div>
+        <div class="meal-num"><span class="col-label">Gorduras</span></div>
+        <div class="meal-num"><span class="col-label">Sódio</span></div>
+      </div>
+    </div>
+    
+  <details class="meal">
+    <summary class="meal-row">
+      <span class="chevron">▶</span>
+      <span class="meal-icon"></span>
+      <span class="meal-name">Café da Manhã</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">302</span></div>
+        <div class="meal-num"><span class="v">17.6g</span></div>
+        <div class="meal-num"><span class="v">3.4g</span></div>
+        <div class="meal-num"><span class="v">20.3g</span></div>
+        <div class="meal-num"><span class="v">16.5g</span></div>
+        <div class="meal-num"><span class="v">372mg</span></div>
+      </div>
+    </summary>
+    <div class="meal-items">
+      <table>
+        <thead><tr>
+          <th class="col-food">Alimento</th>
+          <th>kcal</th><th>Carb</th><th>Fibra</th>
+          <th>Prot.</th><th>Gord.</th><th>Sódio</th>
+        </tr></thead>
+        <tbody>
+    <tr>
+      <td class="col-food">Ovo</td>
+      <td>74</td><td>0.4g</td><td>0g</td>
+      <td>6.3g</td><td>5g</td><td>70mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Sadia Mussarela</td>
+      <td>96</td><td>0.6g</td><td>0g</td>
+      <td>7.2g</td><td>7.2g</td><td>120mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Wickbold Pão 100% Integral Girassol e Castanha</td>
+      <td>132</td><td>16.7g</td><td>3.4g</td>
+      <td>6.8g</td><td>4.3g</td><td>182mg</td>
+    </tr></tbody>
+      </table>
+    </div>
+  </details>
+  <details class="meal">
+    <summary class="meal-row">
+      <span class="chevron">▶</span>
+      <span class="meal-icon"></span>
+      <span class="meal-name">Almoço</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">458</span></div>
+        <div class="meal-num"><span class="v">48g</span></div>
+        <div class="meal-num"><span class="v">12.9g</span></div>
+        <div class="meal-num"><span class="v">30.7g</span></div>
+        <div class="meal-num"><span class="v">16.1g</span></div>
+        <div class="meal-num"><span class="v">705mg</span></div>
+      </div>
+    </summary>
+    <div class="meal-items">
+      <table>
+        <thead><tr>
+          <th class="col-food">Alimento</th>
+          <th>kcal</th><th>Carb</th><th>Fibra</th>
+          <th>Prot.</th><th>Gord.</th><th>Sódio</th>
+        </tr></thead>
+        <tbody>
+    <tr>
+      <td class="col-food">Abóbora Cozida</td>
+      <td>18</td><td>3.2g</td><td>1.1g</td>
+      <td>0.4g</td><td>0.7g</td><td>66mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Beterraba Cozida</td>
+      <td>18</td><td>4g</td><td>0.8g</td>
+      <td>0.7g</td><td>0.1g</td><td>118mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Carne Moída Refogada</td>
+      <td>178</td><td>0g</td><td>0g</td>
+      <td>22.5g</td><td>9.1g</td><td>29mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Berinjela Cozida</td>
+      <td>17</td><td>2.2g</td><td>0.6g</td>
+      <td>0.2g</td><td>1g</td><td>127mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Chuchu Cozido</td>
+      <td>3</td><td>0.7g</td><td>0.4g</td>
+      <td>0.1g</td><td>0.1g</td><td>0mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Cenouras Cozidas</td>
+      <td>12</td><td>1.8g</td><td>0.6g</td>
+      <td>0.2g</td><td>0.6g</td><td>67mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Purê de Batatas (com Leite Integral e Manteiga)</td>
+      <td>90</td><td>13.4g</td><td>1.2g</td>
+      <td>1.5g</td><td>3.4g</td><td>254mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Tio João Arroz Integral Cozido</td>
+      <td>55</td><td>11.4g</td><td>1.2g</td>
+      <td>1.1g</td><td>0.4g</td><td>0mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Abobrinha Cozida</td>
+      <td>6</td><td>0.6g</td><td>0.2g</td>
+      <td>0.2g</td><td>0.4g</td><td>42mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Carioca Feijão Cozido</td>
+      <td>61</td><td>10.9g</td><td>6.8g</td>
+      <td>3.8g</td><td>0.4g</td><td>2mg</td>
+    </tr></tbody>
+      </table>
+    </div>
+  </details>
+  <details class="meal">
+    <summary class="meal-row">
+      <span class="chevron">▶</span>
+      <span class="meal-icon"></span>
+      <span class="meal-name">Jantar</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">384</span></div>
+        <div class="meal-num"><span class="v">18.9g</span></div>
+        <div class="meal-num"><span class="v">3.7g</span></div>
+        <div class="meal-num"><span class="v">27.9g</span></div>
+        <div class="meal-num"><span class="v">21.7g</span></div>
+        <div class="meal-num"><span class="v">691mg</span></div>
+      </div>
+    </summary>
+    <div class="meal-items">
+      <table>
+        <thead><tr>
+          <th class="col-food">Alimento</th>
+          <th>kcal</th><th>Carb</th><th>Fibra</th>
+          <th>Prot.</th><th>Gord.</th><th>Sódio</th>
+        </tr></thead>
+        <tbody>
+    <tr>
+      <td class="col-food">Sadia Mussarela</td>
+      <td>141</td><td>0.9g</td><td>0g</td>
+      <td>10.6g</td><td>10.6g</td><td>176mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Gomes da Costa Atum Ralado em Óleo Sabor Defumado</td>
+      <td>100</td><td>0g</td><td>0g</td>
+      <td>10g</td><td>6.5g</td><td>331mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Wickbold Pão Integral Girassol e Castanha</td>
+      <td>143</td><td>18g</td><td>3.7g</td>
+      <td>7.3g</td><td>4.7g</td><td>184mg</td>
+    </tr></tbody>
+      </table>
+    </div>
+  </details>
+    <div class="day-total">
+      <span></span><span></span>
+      <span class="total-label">Total</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">1144</span></div>
+        <div class="meal-num"><span class="v">84.6g</span></div>
+        <div class="meal-num"><span class="v">20g</span></div>
+        <div class="meal-num"><span class="v">78.8g</span></div>
+        <div class="meal-num"><span class="v">54.3g</span></div>
+        <div class="meal-num"><span class="v">1768mg</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="day-card">
+    <div class="day-header">
+      <span class="day-name">Quinta-feira</span>
+      <span class="day-date">28/05/2026</span>
+    </div>
+    <div class="col-headers">
+      <span></span><span></span><span></span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="col-label">Calorias</span></div>
+        <div class="meal-num"><span class="col-label">Carboidratos</span></div>
+        <div class="meal-num"><span class="col-label">Fibras</span></div>
+        <div class="meal-num"><span class="col-label">Proteínas</span></div>
+        <div class="meal-num"><span class="col-label">Gorduras</span></div>
+        <div class="meal-num"><span class="col-label">Sódio</span></div>
+      </div>
+    </div>
+    
+  <details class="meal">
+    <summary class="meal-row">
+      <span class="chevron">▶</span>
+      <span class="meal-icon"></span>
+      <span class="meal-name">Café da Manhã</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">434</span></div>
+        <div class="meal-num"><span class="v">38.2g</span></div>
+        <div class="meal-num"><span class="v">9.9g</span></div>
+        <div class="meal-num"><span class="v">17.9g</span></div>
+        <div class="meal-num"><span class="v">24.9g</span></div>
+        <div class="meal-num"><span class="v">259mg</span></div>
+      </div>
+    </summary>
+    <div class="meal-items">
+      <table>
+        <thead><tr>
+          <th class="col-food">Alimento</th>
+          <th>kcal</th><th>Carb</th><th>Fibra</th>
+          <th>Prot.</th><th>Gord.</th><th>Sódio</th>
+        </tr></thead>
+        <tbody>
+    <tr>
+      <td class="col-food">Polpa Norte Polpa de Cupuaçu</td>
+      <td>11</td><td>2.4g</td><td>0.4g</td>
+      <td>0.2g</td><td>0.2g</td><td>0mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Melancia</td>
+      <td>12</td><td>3g</td><td>0.2g</td>
+      <td>0.2g</td><td>0.1g</td><td>0mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">GRANFRUTO Açaí 12%</td>
+      <td>39</td><td>0.6g</td><td>1.8g</td>
+      <td>0.6g</td><td>3.6g</td><td>3mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Morangos Congelados</td>
+      <td>25</td><td>6.8g</td><td>0.6g</td>
+      <td>0.2g</td><td>0g</td><td>1mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Ovo</td>
+      <td>74</td><td>0.4g</td><td>0g</td>
+      <td>6.3g</td><td>5g</td><td>70mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Wickbold Pão 100% Integral Girassol e Castanha</td>
+      <td>68</td><td>8.5g</td><td>1.8g</td>
+      <td>3.5g</td><td>2.2g</td><td>93mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Sadia Mussarela</td>
+      <td>70</td><td>0.4g</td><td>0g</td>
+      <td>5.3g</td><td>5.3g</td><td>88mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Banana</td>
+      <td>44</td><td>11.2g</td><td>1.3g</td>
+      <td>0.5g</td><td>0.2g</td><td>0mg</td>
+    </tr>
+    <tr>
+      <td class="col-food">Abacate</td>
+      <td>91</td><td>4.9g</td><td>3.8g</td>
+      <td>1.1g</td><td>8.4g</td><td>4mg</td>
+    </tr></tbody>
+      </table>
+    </div>
+  </details>
+    <div class="day-total">
+      <span></span><span></span>
+      <span class="total-label">Total</span>
+      <div class="meal-nums">
+        <div class="meal-num"><span class="v">434</span></div>
+        <div class="meal-num"><span class="v">38.2g</span></div>
+        <div class="meal-num"><span class="v">9.9g</span></div>
+        <div class="meal-num"><span class="v">17.9g</span></div>
+        <div class="meal-num"><span class="v">24.9g</span></div>
+        <div class="meal-num"><span class="v">259mg</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="day-card">
+    <div class="day-header">
+      <span class="day-name">Sexta-feira</span>
+      <span class="day-date">29/05/2026</span>
+    </div>
+    <div style="padding:12px 20px;color:var(--text-3);font-size:12px;">Sem registros.</div>
+  </div>
+</div>
+</body>
+</html>
